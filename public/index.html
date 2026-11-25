@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로또 대결 기록</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f4f6; --surface: #fff; --ink: #15171c; --muted: #5b6270; --line: #dde1e7; --soft: #eceff3;
+    --stage: #0f1a36; --stage-2: #18264a; --stage-ink: #f2f4fa; --stage-muted: #a9b3cc; --gold: #ffd23f;
+    --ok: #13795b; --bad: #b42318; --ghost: #d5d9e0; --ghost-ink: #8a919d;
+    --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --ink: #eceef2; --muted: #9ba2ad; --line: #2a2e36; --soft: #20242b; --stage: #0b1430; --stage-2: #152246; --ok: #4cc79a; --bad: #ff8a80; --ghost: #353a44; --ghost-ink: #8d94a0; }
+  }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --ink: #eceef2; --muted: #9ba2ad; --line: #2a2e36; --soft: #20242b; --stage: #0b1430; --stage-2: #152246; --ok: #4cc79a; --bad: #ff8a80; --ghost: #353a44; --ghost-ink: #8d94a0; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 7vw, 52px); line-height: 1.05; }
+  h2 { margin: 44px 0 12px; font-size: 22px; font-weight: 600; }
+  nav { margin-top: 10px; color: var(--muted); }
+  nav a { color: inherit; }
+  .stage { margin-top: 24px; background: radial-gradient(120% 90% at 50% 0%, var(--stage-2), var(--stage)); color: var(--stage-ink); border-radius: 20px; padding: 24px 22px; }
+  .stage .round { font-family: var(--display); color: var(--gold); font-size: clamp(44px, 11vw, 80px); line-height: 1; }
+  .stage .round small { font-family: var(--sans); font-size: 18px; color: var(--stage-muted); margin-left: 6px; }
+  .stage .status { color: var(--stage-muted); margin: 10px 0 0; }
+  .stage .status b { color: var(--stage-ink); font-weight: 600; }
+  .sides { display: grid; gap: 18px; margin-top: 18px; }
+  @media (min-width: 720px) { .sides { grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 36px; } }
+  .side h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; color: var(--stage-muted); }
+  .lines { display: grid; gap: 8px; }
+  .balls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ball { --sz: 30px; --b: #fbc400; inline-size: var(--sz); block-size: var(--sz); flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: radial-gradient(circle at 33% 27%, rgba(255,255,255,.6) 0, rgba(255,255,255,0) 44%), var(--b); color: #1d1d1b; font-weight: 600; font-size: calc(var(--sz) * .42); line-height: 1; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 4px rgba(0,0,0,.15); }
+  .ball[data-band="2"] { --b: #69c8f2; } .ball[data-band="3"] { --b: #ff7272; } .ball[data-band="4"] { --b: #b8b8b8; } .ball[data-band="5"] { --b: #b0d840; }
+  .ball.sm { --sz: 24px; }
+  .finger { margin-top: 18px; font-size: 14px; color: var(--stage-muted); }
+  .finger code { color: var(--stage-ink); font-size: 14px; word-break: break-all; }
+  .finger .ok { color: var(--gold); }
+  .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tally div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .tally span { display: block; color: var(--muted); font-size: 14px; }
+  .tally b { font-family: var(--display); font-weight: 400; font-size: 34px; }
+  .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; }
+  .win { color: var(--ok); font-weight: 600; } .lose { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--stage-muted); }
+  .empty { color: var(--muted); padding: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>로또 대결 기록</h1>
+  <nav>매주 토요일 밤 결과가 나오면 자동으로 채점하고, 바로 다음 회차 번호를 잠급니다. <a href="lab.html">추첨기 실험실</a></nav>
+
+  <div class="stage" id="week" aria-live="polite"><p class="status">불러오는 중입니다.</p></div>
+
+  <h2>누적 전적</h2>
+  <div class="tally" id="tally"></div>
+
+  <h2>회차별 기록</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>회차</th><th>당첨번호</th><th class="num">기계 최고</th><th class="num">찍기 최고</th><th>결과</th><th class="num">추천 최고</th><th class="num">잠근 줄 3개 이상</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="muted" style="margin-top:10px">잠근 줄 3개 이상의 괄호는 무작위라면 기대되는 줄 수입니다. 어떤 번호든 1등 확률은 814만 5,060분의 1로 같습니다.</p>
+</div>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const nf = new Intl.NumberFormat('ko-KR');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const band = (n) => (n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 3 : n <= 40 ? 4 : 5);
+  const ball = (n, cls) => { const s = el('span', 'ball' + (cls ? ' ' + cls : ''), String(n)); s.dataset.band = String(band(n)); return s; };
+  const balls = (nums, cls) => { const b = el('div', 'balls'); nums.forEach((n) => b.append(ball(n, cls))); return b; };
+  const kst = (ms) => new Date(ms).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const kstFull = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const sha256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const comb = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = (v * (n - k + i)) / i; return v; };
+  const p3 = [3, 4, 5, 6].reduce((s, k) => s + comb(6, k) * comb(39, 6 - k), 0) / comb(45, 6);
+  const verdictText = { machine: '기계 승', random: '찍기 승', draw: '무승부' };
+
+  let st;
+  try { st = await (await fetch('api/state')).json(); }
+  catch { $('week').replaceChildren(el('p', 'status', '서버에서 기록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.')); return; }
+
+  // 이번 주
+  const next = st.next;
+  const cur = st.records.find((r) => r.round === next.round);
+  const week = $('week');
+  const head = el('div', 'round', String(next.round)); head.append(el('small', null, '회 대결'));
+  const status = el('p', 'status');
+  if (cur?.lock) status.append(el('b', null, kstFull(cur.lock.at)), ' 잠금. 추첨은 ' + kst(next.drawAt) + '입니다.');
+  else if (st.now < next.cutoff) status.append('다음 자동 실행 때 잠급니다. 판매 마감은 ' + kst(next.cutoff) + '입니다.');
+  else status.append('이번 회차는 판매 마감 전에 잠그지 못했습니다.');
+  week.replaceChildren(head, status);
+  if (cur?.lock) {
+    const L = cur.lock;
+    const sides = el('div', 'sides');
+    const side = (title, lines) => { if (!lines?.length) return; const s = el('div', 'side'); s.append(el('h3', null, title)); const box = el('div', 'lines'); lines.forEach((l) => box.append(balls(l))); s.append(box); sides.append(s); };
+    side(L.source === 'machine' ? '우리 기계' : L.source === 'crypto-fallback' ? '우리 기계 (실행 실패로 암호용 난수 대체)' : '우리 기계 (암호용 난수)', L.machine);
+    side('아무렇게나 고른 번호', L.random);
+    side('이번 주 추천 2줄', L.pick);
+    week.append(sides);
+    if (L.hash) {
+      const f = el('div', 'finger');
+      const { hash, ...body } = L;
+      const ok = await sha256(JSON.stringify(body)).then((h) => h === hash).catch(() => null);
+      f.append('지문 ', el('code', null, hash.match(/.{1,8}/g).join(' ')), ' ', el('span', ok ? 'ok' : '', ok ? '내용과 일치' : ok === false ? '내용과 다름' : ''));
+      const det = el('details');
+      det.append(el('summary', null, '잠근 내용 전체 (' + nf.format(L.machine.length + L.random.length + L.pick.length + L.bulk.length) + '줄)'));
+      const pre = el('pre', null, JSON.stringify(body)); pre.style.whiteSpace = 'pre-wrap'; pre.style.wordBreak = 'break-all'; pre.style.fontSize = '12px';
+      det.append(pre, el('p', null, '이 글을 SHA-256으로 바꾸면 위 지문이 나옵니다. 누구나 직접 확인할 수 있습니다.'));
+      week.append(f, det);
+    }
+  }
+
+  // 누적 전적
+  const done = st.records.filter((r) => r.score?.winner);
+  const count = (w) => done.filter((r) => r.score.winner === w).length;
+  $('tally').replaceChildren(...[['기계 승', count('machine')], ['무승부', count('draw')], ['찍기 승', count('random')]].map(([k, v]) => { const d = el('div'); d.append(el('span', null, k), el('b', null, String(v))); return d; }));
+
+  // 회차별 기록
+  const rows = st.records.filter((r) => r.result).map((r) => {
+    const tr = el('tr');
+    const d = r.result;
+    const nums = balls(d.slice(2, 8), 'sm'); nums.append(el('span', 'muted', '+'), ball(d[8], 'sm'));
+    const td = (x, cls) => { const t = el('td', cls); t.append(x); return t; };
+    const s = r.score || {};
+    const m = (x) => (x ? x.m + '개' + (x.rank ? ' (' + x.rank + '등)' : '') : '—');
+    const n = r.lock?.bulk?.length || 0;
+    const hit3 = n ? s.bulk.slice(3).reduce((a, b) => a + b, 0) + '줄 (' + (n * p3).toFixed(1) + ')' : '—';
+    tr.append(td(r.round + '회'), td(nums), td(m(s.machine), 'num'), td(m(s.random), 'num'),
+      td(s.winner ? verdictText[s.winner] : '대결 없음', s.winner === 'machine' ? 'win' : s.winner === 'random' ? 'lose' : 'muted'),
+      td(m(s.pick), 'num'), td(hit3, 'num'));
+    if (r.lock?.note) tr.title = r.lock.note;
+    return tr;
+  });
+  $('rows').replaceChildren(...(rows.length ? rows : [(() => { const tr = el('tr'); const t = el('td', 'empty', '첫 대결 결과는 이번 토요일 추첨 뒤에 올라옵니다.'); t.colSpan = 7; tr.append(t); return tr; })()]));
+})();
+</script>
+</body>
+</html>

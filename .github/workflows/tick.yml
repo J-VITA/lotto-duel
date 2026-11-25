@@ -1,0 +1,24 @@
+name: tick
+on:
+  schedule:
+    - cron: '7,37 12-15 * * 6' # 토 21:07~00:37 KST, 30분마다: 결과 채점 + 다음 회차 잠금
+    - cron: '7 3 * * 0,1'      # 일·월 12:07 KST: 토요일에 결과를 못 받았으면 다시
+  workflow_dispatch:
+concurrency: tick
+permissions:
+  contents: write
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test.js
+      - run: node server.js tick
+      - run: |
+          git config user.name 'lotto-bot'
+          git config user.email 'lotto-bot@users.noreply.github.com'
+          git add data
+          git diff --cached --quiet || { git commit -m "기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')" && git push; }

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>추첨기 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f4f6; --surface: #ffffff; --ink: #15171c; --muted: #5b6270; --line: #dde1e7; --soft: #eceff3;
+    --stage: #0f1a36; --stage-2: #18264a; --stage-ink: #f2f4fa; --stage-muted: #a9b3cc;
+    --gold: #ffd23f; --ok: #13795b; --warn: #9a5b00; --bad: #b42318;
+    --ghost: #d5d9e0; --ghost-ink: #8a919d;
+    --radius: 14px;
+    --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    --display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0e1013; --surface: #171a1f; --ink: #eceef2; --muted: #9ba2ad; --line: #2a2e36; --soft: #20242b;
+      --stage: #0b1430; --stage-2: #152246; --ok: #4cc79a; --warn: #f0b252; --bad: #ff8a80;
+      --ghost: #353a44; --ghost-ink: #8d94a0;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1013; --surface: #171a1f; --ink: #eceef2; --muted: #9ba2ad; --line: #2a2e36; --soft: #20242b;
+    --stage: #0b1430; --stage-2: #152246; --ok: #4cc79a; --warn: #f0b252; --bad: #ff8a80;
+    --ghost: #353a44; --ghost-ink: #8d94a0;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 7vw, 52px); line-height: 1.05; letter-spacing: 0; }
+  h2 { font-size: 22px; line-height: 1.3; }
+  h3 { font-size: 16px; }
+  p { margin: 0; }
+  .sub { color: var(--muted); margin-top: 10px; max-width: 60ch; }
+  section { margin-top: 44px; }
+  .lead { color: var(--muted); margin: 8px 0 18px; max-width: 64ch; }
+  .lead b, .meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); padding: 8px 16px; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  button.link { border: 0; background: none; padding: 4px 2px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  input, select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  textarea { width: 100%; resize: vertical; line-height: 1.7; font-variant-numeric: tabular-nums; }
+
+  .ball { --sz: 30px; --b: #fbc400; inline-size: var(--sz); block-size: var(--sz); flex: none; border-radius: 50%; display: inline-grid; place-items: center; background: radial-gradient(circle at 33% 27%, rgba(255,255,255,.6) 0, rgba(255,255,255,0) 44%), var(--b); color: #1d1d1b; font-weight: 600; font-size: calc(var(--sz) * .42); line-height: 1; font-variant-numeric: tabular-nums; box-shadow: inset 0 -2px 4px rgba(0,0,0,.15); }
+  .ball[data-band="2"] { --b: #69c8f2; } .ball[data-band="3"] { --b: #ff7272; } .ball[data-band="4"] { --b: #b8b8b8; } .ball[data-band="5"] { --b: #b0d840; }
+  .ball.miss { background: var(--ghost); color: var(--ghost-ink); box-shadow: none; }
+  .ball.hit { box-shadow: inset 0 -2px 4px rgba(0,0,0,.15), 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+  .ball.bonus-hit { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--muted); outline: 1px dashed var(--muted); outline-offset: 5px; }
+  .balls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+  .round-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .round-bar input { width: 6.5em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .round-bar .nav { width: 40px; height: 40px; padding: 0; font-size: 20px; line-height: 1; }
+  .tray { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(5px, 1.6vw, 12px); width: fit-content; max-width: 100%; margin-top: 18px; padding: 12px 18px; background: var(--soft); border: 1px solid var(--line); border-radius: 40px; box-shadow: inset 0 2px 6px rgba(0,0,0,.08); }
+  .tray .ball { --sz: clamp(36px, 9vw, 56px); }
+  .plus { color: var(--muted); font-size: 22px; }
+  .meta { margin-top: 14px; color: var(--muted); }
+  .manual { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .manual input[type="text"] { flex: 1 1 16em; min-width: 0; }
+  .manual input[type="number"] { width: 6.5em; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 6px; min-height: 1em; }
+
+  .duel { display: grid; gap: 16px; }
+  @media (min-width: 720px) { .duel { grid-template-columns: 1fr 1fr; } }
+  .side-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 40px; }
+  .rows { display: grid; gap: 10px; margin-top: 14px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .row .tag { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .tag b { color: var(--ink); }
+  .row.bad { color: var(--bad); font-size: 14px; }
+  .verdict { margin-top: 18px; padding: 14px 18px; border-radius: var(--radius); background: var(--soft); font-size: 17px; }
+  .verdict b { font-weight: 600; }
+  .verdict:empty { display: none; }
+
+  .stage { background: radial-gradient(120% 90% at 50% 0%, var(--stage-2), var(--stage)); color: var(--stage-ink); border-radius: 20px; padding: 26px 22px 22px; text-align: center; }
+  .counter { font-family: var(--display); color: var(--gold); font-size: clamp(56px, 15vw, 112px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+  .counter small { font-family: var(--sans); font-size: 18px; color: var(--stage-muted); margin-left: 6px; letter-spacing: 0; }
+  .stage .balls { justify-content: center; margin-top: 18px; min-height: 48px; }
+  .stage .ball { --sz: clamp(34px, 8vw, 46px); }
+  .stage-note { color: var(--stage-muted); margin-top: 14px; min-height: 1.6em; }
+  .stage-note b { color: var(--stage-ink); font-weight: 600; }
+  .stage-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+  .stage button { background: transparent; color: var(--stage-ink); border-color: rgba(255,255,255,.28); }
+  .stage button.primary { background: var(--gold); color: #1b1b1b; border-color: var(--gold); }
+  .stage button:focus-visible { outline-color: var(--gold); }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; }
+  .seg button { border: 0; padding: 6px 12px; color: var(--stage-muted); }
+  .seg button[aria-pressed="true"] { background: rgba(255,255,255,.14); color: var(--stage-ink); }
+  .stage.won { box-shadow: 0 0 0 3px var(--gold); }
+  @media (prefers-reduced-motion: no-preference) {
+    .stage.won { animation: pulse 900ms ease-out 1; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,210,63,.9); } 100% { box-shadow: 0 0 0 3px var(--gold); } }
+  }
+
+  .miles { display: grid; gap: 12px; margin-top: 16px; }
+  @media (min-width: 720px) { .miles { grid-template-columns: 1fr 1fr; } }
+  .mile h3 { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .mile .big { font-family: var(--display); font-size: 34px; line-height: 1.2; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .mile .big small { font-family: var(--sans); font-size: 15px; color: var(--muted); margin-left: 4px; }
+  .mile .balls { margin-top: 10px; }
+  .mile p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .mile.empty .big { color: var(--ghost-ink); }
+
+  .repeat { margin-top: 18px; }
+  .repeat-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .hist { margin-top: 16px; }
+  .hist svg { width: 100%; height: auto; display: block; }
+  .hist text { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--soft); border-radius: 12px; padding: 10px 14px; }
+  .stat span { display: block; color: var(--muted); font-size: 13px; }
+  .stat b { font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .lock-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .lock-ctl label { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+  .lock-ctl input { width: 6.5em; }
+  .lockbox { margin-top: 16px; display: grid; gap: 12px; }
+  .finger { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: 0.04em; word-break: break-all; }
+  .note { padding: 12px 14px; border-radius: 12px; background: var(--soft); font-size: 15px; }
+  .note.warn { color: var(--warn); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  details summary { cursor: pointer; color: var(--muted); }
+  footer { margin-top: 56px; color: var(--muted); font-size: 14px; max-width: 64ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>추첨기 실험실</h1>
+    <p class="sub">추첨 전에 공개한 줄을 채점하고, 기계를 몇 번 돌려야 지난 1등 번호가 나오는지 직접 세어 봅니다. <a href="./" style="color:inherit">대결 기록 보기</a></p>
+  </header>
+
+  <section id="round" aria-labelledby="round-title">
+    <h2 id="round-title" hidden>당첨번호</h2>
+    <div class="card">
+      <div class="round-bar">
+        <button class="nav" id="prev" type="button" aria-label="이전 회차">‹</button>
+        <input id="roundInput" type="number" inputmode="numeric" aria-label="회차">
+        <span>회</span>
+        <button class="nav" id="next" type="button" aria-label="다음 회차">›</button>
+        <button class="link" id="manualToggle" type="button" aria-expanded="false" aria-controls="manualBox">새 회차 직접 입력</button>
+      </div>
+      <div class="manual" id="manualBox" hidden>
+        <input id="manualRound" type="number" inputmode="numeric" aria-label="입력할 회차">
+        <input id="manualNums" type="text" placeholder="예: 1 5 18 23 27 28 + 8" aria-label="당첨번호 6개와 보너스">
+        <button id="manualApply" type="button">이 번호로 채점</button>
+      </div>
+      <p class="err" id="manualErr" role="status"></p>
+      <div class="tray" id="tray" aria-live="polite"></div>
+      <p class="meta" id="roundMeta"></p>
+    </div>
+  </section>
+
+  <section id="duel" aria-labelledby="duel-title">
+    <h2 id="duel-title">추첨 전에 공개한 줄 채점</h2>
+    <p class="lead">한 줄에 번호 6개씩 붙여 넣으면 위 회차 당첨번호로 바로 채점합니다. 띄어쓰기, 쉼표, 가운뎃점 모두 됩니다.</p>
+    <div class="duel">
+      <div class="card">
+        <div class="side-head"><h3>우리 기계</h3></div>
+        <textarea id="linesA" rows="5" aria-label="우리 기계 번호" placeholder="5 7 12 14 21 27"></textarea>
+        <div class="rows" id="resA"></div>
+      </div>
+      <div class="card">
+        <div class="side-head"><h3>아무렇게나 고른 번호</h3><button id="randB" type="button">5줄 무작위로 채우기</button></div>
+        <textarea id="linesB" rows="5" aria-label="아무렇게나 고른 번호"></textarea>
+        <div class="rows" id="resB"></div>
+      </div>
+    </div>
+    <p class="verdict" id="verdict" role="status"></p>
+  </section>
+
+  <section id="spin" aria-labelledby="spin-title">
+    <h2 id="spin-title">몇 번 돌려야 1등 번호가 나올까</h2>
+    <p class="lead">기계를 한 번 돌릴 때마다 지난 1등 번호 <b id="poolN">—</b>개 전부와 맞춰 봅니다. 6개가 다 같은 줄은 이론상 평균 <b id="theory6">—</b>번째, 5개 이상 같은 줄은 평균 <b id="theory5">—</b>번째에 나옵니다.</p>
+    <div class="stage" id="stage">
+      <div class="counter" aria-live="off"><span id="count">0</span><small>번째</small></div>
+      <div class="balls" id="spinBalls"></div>
+      <p class="stage-note" id="spinNote">시작을 누르면 공을 뽑기 시작합니다.</p>
+      <div class="stage-ctl">
+        <button class="primary" id="spinGo" type="button">시작</button>
+        <button id="spinReset" type="button">처음부터</button>
+        <div class="seg" role="group" aria-label="속도">
+          <button type="button" data-speed="slow" aria-pressed="false">한 줄씩</button>
+          <button type="button" data-speed="fast" aria-pressed="true">빠르게</button>
+          <button type="button" data-speed="max" aria-pressed="false">끝까지 한 번에</button>
+        </div>
+      </div>
+    </div>
+    <div class="miles" role="status">
+      <div class="card mile empty" id="mile5"><h3>5개가 같은 번호</h3><div class="big">아직<small></small></div><div class="balls"></div><p></p></div>
+      <div class="card mile empty" id="mile6"><h3>6개가 전부 같은 번호</h3><div class="big">아직<small></small></div><div class="balls"></div><p></p></div>
+    </div>
+    <div class="repeat card">
+      <div class="repeat-head">
+        <button id="repeatGo" type="button">같은 실험 100번 다시 하기</button>
+        <span class="lead" id="repeatStatus" style="margin:0">한 번의 결과가 운이 좋았는지 나빴는지 봅니다.</span>
+      </div>
+      <div id="repeatOut"></div>
+    </div>
+  </section>
+
+  <section id="lock" aria-labelledby="lock-title">
+    <h2 id="lock-title">추첨 전에 잠가두기</h2>
+    <p class="lead">기계로 여러 줄을 뽑아 잠근 시각과 지문을 남깁니다. 이 화면을 추첨 전에 먼저 공개해 두면 나중에 줄을 바꾸지 않았다는 증거가 됩니다. 한 줄이라도 바뀌면 지문이 완전히 달라집니다.</p>
+    <div class="card">
+      <div class="lock-ctl">
+        <label>줄 수
+          <select id="lockN"><option value="10">10줄</option><option value="100" selected>100줄</option><option value="1000">1,000줄</option></select>
+        </label>
+        <label>대상 회차 <input id="lockRound" type="number" inputmode="numeric"></label>
+        <button class="primary" id="lockGo" type="button">뽑아서 잠그기</button>
+        <button id="lockClear" type="button">잠금 지우기</button>
+      </div>
+      <div class="lockbox" id="lockInfo"></div>
+    </div>
+    <div id="lockScore"></div>
+  </section>
+
+  <footer id="source">
+    1회부터 <span id="lastRound">—</span>회까지의 당첨번호와 1등 당첨금은 동행복권 공개 자료를 모은 공개 저장소 uriseozz/lotto-data에서 가져왔고, 그 뒤로는 매주 자동으로 쌓입니다. 세후 금액은 200만 원까지 비과세, 3억 원까지 22%, 초과분 33%로 계산한 추정치입니다. 모든 무작위 뽑기는 브라우저의 암호용 난수를 씁니다.
+  </footer>
+</div>
+
+<script>
+(async () => {
+  const DATA = await (await fetch('api/draws')).json();
+  const R = DATA.map((d) => ({ round: d[0], date: d[1], nums: d.slice(2, 8), bonus: d[8], winners: d[9], each: d[10] }));
+  const byRound = new Map(R.map((r) => [r.round, r]));
+  const LATEST = R[R.length - 1].round;
+  const TOTAL = 8145060;
+  const nf = new Intl.NumberFormat('ko-KR');
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('lottolab.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('lottolab.' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } },
+    del(k) { try { localStorage.removeItem('lottolab.' + k); } catch (e) { /* storage off */ } },
+  };
+
+  // ---------- 공통 ----------
+  const band = (n) => (n <= 10 ? 1 : n <= 20 ? 2 : n <= 30 ? 3 : n <= 40 ? 4 : 5);
+  const ball = (n, cls) => { const s = document.createElement('span'); s.className = 'ball' + (cls ? ' ' + cls : ''); s.dataset.band = String(band(n)); s.textContent = String(n); return s; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const won = (n) => { const eok = Math.floor(n / 1e8); const man = Math.floor((n % 1e8) / 1e4); const parts = []; if (eok) parts.push(nf.format(eok) + '억'); if (man) parts.push(nf.format(man) + '만'); return (parts.length ? parts.join(' ') : nf.format(n)) + '원'; };
+  const afterTax = (a) => (a <= 2e6 ? a : a <= 3e8 ? a * 0.78 : a - 66e6 - (a - 3e8) * 0.33);
+  const dateKo = (iso) => { const [y, m, d] = iso.split('-').map(Number); return y + '년 ' + m + '월 ' + d + '일'; };
+  const drawTime = (r) => (r.date ? Date.parse(r.date + 'T20:35:00+09:00') : null);
+  const estDate = (round) => { const base = Date.parse(byRound.get(LATEST).date + 'T00:00:00Z'); const t = new Date(base + (round - LATEST) * 7 * 864e5); return t.toISOString().slice(0, 10); };
+
+  // 암호용 난수로 45개 중 6개를 고르게 뽑기
+  const buf = new Uint32Array(4096); let bi = buf.length;
+  const r32 = () => { if (bi >= buf.length) { crypto.getRandomValues(buf); bi = 0; } return buf[bi++]; };
+  const rint = (n) => { const lim = 4294967296 - (4294967296 % n); let x; do { x = r32(); } while (x >= lim); return x % n; };
+  const pool = new Int32Array(45);
+  const draw6 = (out) => { for (let i = 0; i < 45; i++) pool[i] = i + 1; for (let i = 0; i < 6; i++) { const j = i + rint(45 - i); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; out[i] = pool[i]; } out.sort((a, b) => a - b); return out; };
+  const randomLine = () => draw6(new Array(6));
+
+  // 초기하분포: 6개 중 k개 맞을 확률
+  const comb = (n, k) => { if (k < 0 || k > n) return 0; let v = 1; for (let i = 1; i <= k; i++) v = (v * (n - k + i)) / i; return v; };
+  const pk = (k) => (comb(6, k) * comb(39, 6 - k)) / TOTAL;
+  const rankP = { 1: 1 / TOTAL, 2: 6 / TOTAL, 3: 228 / TOTAL, 4: comb(6, 4) * comb(39, 2) / TOTAL, 5: comb(6, 3) * comb(39, 3) / TOTAL };
+
+  const parseLines = (text) => text.split('\n').map((s) => s.trim()).filter(Boolean).map((raw) => {
+    const nums = (raw.match(/\d+/g) || []).map(Number);
+    const uniq = new Set(nums);
+    let err = null;
+    if (nums.length !== 6) err = '번호가 ' + nums.length + '개예요. 6개를 넣어 주세요.';
+    else if (uniq.size !== 6) err = '같은 번호가 두 번 들어 있어요.';
+    else if (nums.some((n) => n < 1 || n > 45)) err = '1부터 45까지만 쓸 수 있어요.';
+    return { raw, nums: nums.slice().sort((a, b) => a - b), err };
+  });
+  const score = (nums, d) => {
+    const w = new Set(d.nums);
+    const m = nums.filter((n) => w.has(n)).length;
+    const b = d.bonus != null && nums.includes(d.bonus);
+    const rank = m === 6 ? 1 : m === 5 && b ? 2 : m === 5 ? 3 : m === 4 ? 4 : m === 3 ? 5 : 0;
+    return { m, b, rank };
+  };
+  const rankLabel = (r) => (r ? r + '등' : '낙첨');
+
+  // ---------- 회차 ----------
+  let manual = store.get('manual', null);
+  if (manual && byRound.has(manual.round)) manual = null;
+  let current = byRound.get(LATEST);
+  const roundList = () => { const list = R.map((r) => r.round); if (manual) list.push(manual.round); return list; };
+  const getRound = (n) => (manual && manual.round === n ? manual : byRound.get(n));
+
+  function setRound(n) {
+    const r = getRound(n);
+    if (!r) return;
+    current = r;
+    $('roundInput').value = String(r.round);
+    renderRound();
+    renderDuel();
+    renderLockScore();
+  }
+  function renderRound() {
+    const r = current;
+    const tray = $('tray');
+    const kids = r.nums.map((n) => ball(n));
+    if (r.bonus != null) { const p = el('span', 'plus', '+'); p.setAttribute('aria-hidden', 'true'); const b = ball(r.bonus); b.setAttribute('aria-label', '보너스 ' + r.bonus); kids.push(p, b); }
+    tray.replaceChildren(...kids);
+    const meta = $('roundMeta');
+    meta.replaceChildren();
+    if (r.manual) {
+      meta.append('직접 입력한 번호입니다. 추첨일은 ' + dateKo(r.date) + '로 어림했습니다.');
+    } else {
+      meta.append(dateKo(r.date) + ' 추첨. ');
+      if (r.winners > 0 && r.each > 0) {
+        meta.append('1등 ', el('b', null, nf.format(r.winners) + '명'), ', 1인당 ', el('b', null, won(r.each)), ', 세금을 떼면 약 ', el('b', null, won(Math.round(afterTax(r.each)))), '.');
+      } else {
+        meta.append('1등 당첨자가 없었습니다.');
+      }
+    }
+    const list = roundList();
+    const i = list.indexOf(r.round);
+    $('prev').disabled = i <= 0;
+    $('next').disabled = i >= list.length - 1;
+  }
+
+  $('prev').addEventListener('click', () => { const l = roundList(); const i = l.indexOf(current.round); if (i > 0) setRound(l[i - 1]); });
+  $('next').addEventListener('click', () => { const l = roundList(); const i = l.indexOf(current.round); if (i < l.length - 1) setRound(l[i + 1]); });
+  $('roundInput').addEventListener('change', () => {
+    const n = Number($('roundInput').value);
+    if (getRound(n)) { $('manualErr').textContent = ''; setRound(n); }
+    else { $('manualErr').textContent = n > LATEST ? n + '회는 아직 데이터에 없어요. “새 회차 직접 입력”으로 번호를 넣어 주세요.' : '1회부터 ' + LATEST + '회까지 고를 수 있어요.'; $('roundInput').value = String(current.round); }
+  });
+  $('manualToggle').addEventListener('click', () => {
+    const box = $('manualBox');
+    box.hidden = !box.hidden;
+    $('manualToggle').setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) {
+      $('manualRound').value = String(manual ? manual.round : LATEST + 1);
+      if (manual) $('manualNums').value = manual.nums.join(' ') + (manual.bonus != null ? ' + ' + manual.bonus : '');
+      $('manualNums').focus();
+    }
+  });
+  $('manualApply').addEventListener('click', () => {
+    const round = Number($('manualRound').value);
+    const nums = ($('manualNums').value.match(/\d+/g) || []).map(Number);
+    const err = (t) => { $('manualErr').textContent = t; };
+    if (!Number.isInteger(round) || round <= LATEST) return err((LATEST + 1) + '회 이후 회차만 직접 넣을 수 있어요. ' + LATEST + '회까지는 이미 들어 있어요.');
+    if (nums.length !== 6 && nums.length !== 7) return err('당첨번호 6개와 보너스 1개를 넣어 주세요. 지금 ' + nums.length + '개예요.');
+    if (new Set(nums).size !== nums.length || nums.some((n) => n < 1 || n > 45)) return err('1부터 45까지, 서로 다른 번호만 넣어 주세요.');
+    err('');
+    manual = { round, nums: nums.slice(0, 6).sort((a, b) => a - b), bonus: nums.length === 7 ? nums[6] : null, date: estDate(round), winners: 0, each: 0, manual: true };
+    store.set('manual', manual);
+    $('manualBox').hidden = true;
+    $('manualToggle').setAttribute('aria-expanded', 'false');
+    setRound(round);
+  });
+
+  // ---------- 대결 채점 ----------
+  const linesA = $('linesA'); const linesB = $('linesB');
+  linesA.value = store.get('linesA', '5 7 12 14 21 27');
+  linesB.value = store.get('linesB', '');
+  function renderSide(text, host) {
+    const lines = parseLines(text);
+    const out = lines.map((l, i) => {
+      if (l.err) { const row = el('div', 'row bad'); row.textContent = (i + 1) + '번째 줄: ' + l.err; return row; }
+      const s = score(l.nums, current);
+      const w = new Set(current.nums);
+      const row = el('div', 'row');
+      const bs = el('div', 'balls');
+      l.nums.forEach((n) => bs.append(ball(n, w.has(n) ? 'hit' : n === current.bonus ? 'miss bonus-hit' : 'miss')));
+      const tag = el('span', 'tag');
+      tag.append(el('b', null, s.m + '개'), ' ' + rankLabel(s.rank) + (s.b && s.m === 5 ? ' (보너스 일치)' : ''));
+      row.append(bs, tag);
+      row.setAttribute('aria-label', l.nums.join(', ') + ': ' + s.m + '개 맞음, ' + rankLabel(s.rank));
+      return row;
+    });
+    host.replaceChildren(...out);
+    const valid = lines.filter((l) => !l.err).map((l) => score(l.nums, current));
+    if (!valid.length) return null;
+    return valid.reduce((a, b) => (b.m > a.m || (b.m === a.m && b.rank && (!a.rank || b.rank < a.rank)) ? b : a));
+  }
+  function renderDuel() {
+    const a = renderSide(linesA.value, $('resA'));
+    const b = renderSide(linesB.value, $('resB'));
+    const v = $('verdict');
+    v.replaceChildren();
+    if (!a || !b) { if (a || b) v.append('양쪽에 한 줄 이상 넣으면 대결 결과가 나옵니다.'); return; }
+    const res = a.m > b.m ? '우리 기계 승리' : a.m < b.m ? '아무렇게나 고른 번호 승리' : '무승부';
+    v.append(current.round + '회 대결: 우리 기계 최고 ', el('b', null, a.m + '개'), ', 아무렇게나 고른 번호 최고 ', el('b', null, b.m + '개'), '. ', el('b', null, res), '.');
+  }
+  linesA.addEventListener('input', () => { store.set('linesA', linesA.value); renderDuel(); });
+  linesB.addEventListener('input', () => { store.set('linesB', linesB.value); renderDuel(); });
+  $('randB').addEventListener('click', () => {
+    linesB.value = Array.from({ length: 5 }, () => randomLine().join(' ')).join('\n');
+    store.set('linesB', linesB.value);
+    renderDuel();
+  });
+
+  // ---------- 몇 번 돌려야 ----------
+  const Cn = Array.from({ length: 46 }, () => new Float64Array(7));
+  for (let n = 0; n <= 45; n++) { Cn[n][0] = 1; for (let k = 1; k <= 6; k++) Cn[n][k] = n === 0 ? 0 : Cn[n - 1][k - 1] + Cn[n - 1][k]; }
+  const rank6 = (a) => Cn[a[0] - 1][1] + Cn[a[1] - 1][2] + Cn[a[2] - 1][3] + Cn[a[3] - 1][4] + Cn[a[4] - 1][5] + Cn[a[5] - 1][6];
+  const rank5 = (a, skip) => { let r = 0, k = 1; for (let i = 0; i < 6; i++) { if (i !== skip) r += Cn[a[i] - 1][k++]; } return r; };
+  const IDX = (() => {
+    const six = new Map(), five = new Map(), near = new Set();
+    const lo = new Int32Array(R.length), hi = new Int32Array(R.length);
+    R.forEach((r, ix) => {
+      const a = r.nums.slice().sort((x, y) => x - y);
+      const k6 = rank6(a);
+      if (!six.has(k6)) six.set(k6, r.round);
+      near.add(k6);
+      const inC = new Set(a);
+      for (let j = 0; j < 6; j++) {
+        const k5 = rank5(a, j);
+        if (!five.has(k5)) five.set(k5, r.round);
+        const base = a.filter((_, i) => i !== j);
+        for (let x = 1; x <= 45; x++) { if (!inC.has(x)) near.add(rank6(base.concat(x).sort((p, q) => p - q))); }
+      }
+      let L = 0, H = 0;
+      a.forEach((n) => { if (n <= 30) L |= 1 << (n - 1); else H |= 1 << (n - 31); });
+      lo[ix] = L; hi[ix] = H;
+    });
+    return { six, five, near: near.size, lo, hi };
+  })();
+  const pc = (x) => { x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24); };
+  const bestOverlap = (a) => {
+    let L = 0, H = 0;
+    a.forEach((n) => { if (n <= 30) L |= 1 << (n - 1); else H |= 1 << (n - 31); });
+    let best = -1, round = 0;
+    for (let i = 0; i < IDX.lo.length; i++) { const c = pc(L & IDX.lo[i]) + pc(H & IDX.hi[i]); if (c > best) { best = c; round = R[i].round; } }
+    return { best, round };
+  };
+  const mean6 = TOTAL / IDX.six.size;
+  const mean5 = TOTAL / IDX.near;
+  const p6 = IDX.six.size / TOTAL;
+  const median6 = Math.ceil(Math.log(0.5) / Math.log(1 - p6));
+  $('poolN').textContent = nf.format(IDX.six.size);
+  $('theory6').textContent = nf.format(Math.round(mean6));
+  $('theory5').textContent = nf.format(Math.round(mean5));
+
+  const S = { count: 0, running: false, speed: 'fast', five: null, six: null, arr: new Array(6), shown: false, lastT: 0 };
+  const spinOnce = () => {
+    const a = draw6(S.arr);
+    S.count += 1;
+    if (!S.five) { for (let j = 0; j < 6; j++) { const r = IDX.five.get(rank5(a, j)); if (r) { S.five = { spin: S.count, round: r, nums: a.slice() }; break; } } }
+    const r6 = IDX.six.get(rank6(a));
+    if (r6) { S.six = { spin: S.count, round: r6, nums: a.slice() }; return true; }
+    return false;
+  };
+  function renderMile(id, m, k) {
+    const box = $(id);
+    box.classList.toggle('empty', !m);
+    const big = box.querySelector('.big'); const bs = box.querySelector('.balls'); const p = box.querySelector('p');
+    if (!m) { big.replaceChildren('아직', el('small')); bs.replaceChildren(); p.textContent = ''; return; }
+    big.replaceChildren(nf.format(m.spin), el('small', null, '번째'));
+    const win = byRound.get(m.round);
+    const w = new Set(win.nums);
+    bs.replaceChildren(...m.nums.map((n) => ball(n, w.has(n) ? 'hit' : 'miss')));
+    p.textContent = '제' + m.round + '회(' + dateKo(win.date) + ') 1등 번호와 ' + k + '개가 같습니다. 그 회차 번호는 ' + win.nums.join(', ') + '입니다.';
+  }
+  function renderSpin() {
+    $('count').textContent = nf.format(S.count);
+    const shown = S.six ? S.six.nums : S.count ? S.arr : null;
+    $('spinBalls').replaceChildren(...(shown ? shown.map((n) => ball(n)) : []));
+    const note = $('spinNote');
+    note.replaceChildren();
+    if (S.six) note.append(el('b', null, nf.format(S.six.spin) + '번째'), '에 제' + S.six.round + '회 1등 번호가 그대로 나왔습니다. 이론상 평균은 ' + nf.format(Math.round(mean6)) + '번째입니다.');
+    else if (S.count && (!S.running || S.speed === 'slow')) { const o = bestOverlap(S.arr); note.append('이 줄과 가장 많이 겹친 1등 번호는 제' + o.round + '회, ', el('b', null, o.best + '개'), '입니다.'); }
+    else if (S.running) note.textContent = '돌리는 중입니다.';
+    else note.textContent = '시작을 누르면 공을 뽑기 시작합니다.';
+    renderMile('mile5', S.five, 5);
+    renderMile('mile6', S.six, 6);
+    $('spinGo').textContent = S.running ? '멈춤' : S.count && !S.six ? '이어서' : '시작';
+    $('spinGo').disabled = !!S.six;
+    $('stage').classList.toggle('won', !!S.six);
+  }
+  function tick(t) {
+    if (!S.running) return;
+    let n = 1;
+    if (S.speed === 'slow') { if (t - S.lastT < 240) { requestAnimationFrame(tick); return; } S.lastT = t; }
+    else n = S.speed === 'fast' ? 40 : 200000;
+    let hit = false;
+    for (let i = 0; i < n; i++) { if (spinOnce()) { hit = true; break; } }
+    if (hit) S.running = false;
+    renderSpin();
+    if (S.running) requestAnimationFrame(tick);
+  }
+  $('spinGo').addEventListener('click', () => {
+    if (S.six) return;
+    S.running = !S.running;
+    renderSpin();
+    if (S.running) requestAnimationFrame(tick);
+  });
+  $('spinReset').addEventListener('click', () => {
+    Object.assign(S, { count: 0, running: false, five: null, six: null });
+    renderSpin();
+  });
+  document.querySelectorAll('.seg [data-speed]').forEach((b) => b.addEventListener('click', () => {
+    S.speed = b.dataset.speed;
+    document.querySelectorAll('.seg [data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+
+  // ---------- 100번 다시 ----------
+  $('repeatGo').addEventListener('click', async () => {
+    const btn = $('repeatGo');
+    btn.disabled = true;
+    const K = 100; const res = []; const a = new Array(6);
+    while (res.length < K) {
+      const t0 = performance.now();
+      while (res.length < K && performance.now() - t0 < 30) {
+        let c = 0;
+        for (;;) { c += 1; draw6(a); if (IDX.six.has(rank6(a))) break; }
+        res.push(c);
+      }
+      $('repeatStatus').textContent = res.length + '번째 실험까지 마쳤습니다.';
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    btn.disabled = false;
+    btn.textContent = '100번 한 번 더';
+    $('repeatStatus').textContent = '실험마다 6개가 다 같은 줄이 나올 때까지 돌린 횟수입니다.';
+    renderHist(res);
+  });
+  function renderHist(res) {
+    const out = $('repeatOut');
+    const sorted = res.slice().sort((a, b) => a - b);
+    const mean = res.reduce((s, x) => s + x, 0) / res.length;
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const max = sorted[sorted.length - 1];
+    const step = Math.max(1000, Math.ceil(max / 16 / 1000) * 1000);
+    const nb = Math.ceil((max + 1) / step);
+    const bins = new Array(nb).fill(0);
+    res.forEach((x) => { bins[Math.min(nb - 1, Math.floor(x / step))] += 1; });
+    const W = 640, H = 210, padL = 8, padR = 8, padT = 22, padB = 30;
+    const bw = (W - padL - padR) / nb;
+    const top = Math.max(...bins);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', '100번 실험에서 1등 번호가 나오기까지 돌린 횟수 분포. 평균 ' + Math.round(mean) + '번, 중앙값 ' + median + '번.');
+    const add = (tag, attrs, text) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; svg.append(e); return e; };
+    const x = (v) => padL + (v / (nb * step)) * (W - padL - padR);
+    bins.forEach((c, i) => {
+      const h = top ? (c / top) * (H - padT - padB) : 0;
+      add('rect', { x: padL + i * bw + 1.5, y: H - padB - h, width: Math.max(1, bw - 3), height: h, rx: 2, fill: '#69c8f2' });
+      if (c) add('text', { x: padL + i * bw + bw / 2, y: H - padB - h - 5, 'text-anchor': 'middle' }, String(c));
+    });
+    add('line', { x1: padL, x2: W - padR, y1: H - padB, y2: H - padB, stroke: 'currentColor', 'stroke-opacity': 0.3 });
+    const mark = (v, label, color) => { const xx = x(v); add('line', { x1: xx, x2: xx, y1: padT - 8, y2: H - padB, stroke: color, 'stroke-width': 2, 'stroke-dasharray': '4 3' }); };
+    mark(mean6, '이론 평균', 'currentColor');
+    if (S.six) mark(S.six.spin, '방금 실험', '#ff7272');
+    [0, Math.round(nb / 2) * step, nb * step].forEach((v, i) => add('text', { x: x(v), y: H - 10, 'text-anchor': i === 0 ? 'start' : i === 2 ? 'end' : 'middle' }, nf.format(v) + '번'));
+    const wrapSvg = el('div', 'hist');
+    wrapSvg.style.color = 'var(--muted)';
+    wrapSvg.append(svg);
+    const legend = el('p', 'lead');
+    legend.style.margin = '6px 0 0';
+    legend.textContent = '막대 위 숫자는 실험 수, 점선은 이론 평균(' + nf.format(Math.round(mean6)) + '번)' + (S.six ? ', 붉은 점선은 위에서 방금 한 실험(' + nf.format(S.six.spin) + '번)' : '') + '입니다.';
+    const stats = el('div', 'stats');
+    const stat = (label, value) => { const s = el('div', 'stat'); s.append(el('span', null, label), el('b', null, value)); stats.append(s); };
+    stat('평균', nf.format(Math.round(mean)) + '번');
+    stat('이론 평균', nf.format(Math.round(mean6)) + '번');
+    stat('중앙값', nf.format(median) + '번');
+    stat('이론 중앙값', nf.format(median6) + '번');
+    stat('가장 빨리', nf.format(sorted[0]) + '번');
+    stat('가장 늦게', nf.format(max) + '번');
+    if (S.six) stat('방금보다 빨랐던 실험', res.filter((v) => v < S.six.spin).length + '번');
+    out.replaceChildren(wrapSvg, legend, stats);
+  }
+
+  // ---------- 잠가두기 ----------
+  let lock = store.get('lock', null);
+  $('lockRound').value = String(LATEST + 1);
+  const sha256 = async (text) => {
+    const bytes = new TextEncoder().encode(text);
+    const h = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  };
+  const lockText = (l) => l.target + '회 ' + l.at + '\n' + l.lines.map((x) => x.join(' ')).join('\n');
+  const seoul = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('lockGo').addEventListener('click', async () => {
+    const n = Number($('lockN').value);
+    const target = Number($('lockRound').value) || LATEST + 1;
+    if (lock && !confirm('이미 잠근 번호가 있어요. 지우고 새로 뽑을까요?')) return;
+    const l = { target, at: new Date().toISOString(), lines: Array.from({ length: n }, () => randomLine()) };
+    try { l.hash = await sha256(lockText(l)); } catch (e) { l.hash = null; }
+    lock = l;
+    store.set('lock', lock);
+    renderLock();
+    renderLockScore();
+  });
+  $('lockClear').addEventListener('click', () => {
+    if (!lock || !confirm('잠근 번호를 지울까요? 되돌릴 수 없어요.')) return;
+    lock = null;
+    store.del('lock');
+    renderLock();
+    renderLockScore();
+  });
+  function renderLock() {
+    const box = $('lockInfo');
+    if (!lock) { box.replaceChildren(el('p', 'lead', '아직 잠근 번호가 없습니다.')); box.firstChild.style.margin = '0'; return; }
+    const head = el('p');
+    head.append(el('b', null, lock.target + '회'), '용 ' + nf.format(lock.lines.length) + '줄, ', el('b', null, seoul(lock.at)), ' 잠금 (한국 시간)');
+    const f = el('div');
+    f.append(el('div', 'lead', '지문 (SHA-256)'));
+    f.firstChild.style.margin = '0 0 4px';
+    f.append(el('div', 'finger', lock.hash ? lock.hash.match(/.{1,8}/g).join(' ') : '이 브라우저에서는 지문을 만들 수 없습니다.'));
+    const det = el('details');
+    det.append(el('summary', null, '잠근 줄 전부 보기'));
+    const ta = el('textarea');
+    ta.readOnly = true; ta.rows = 8; ta.value = lockText(lock); ta.setAttribute('aria-label', '잠근 줄 전체');
+    ta.style.marginTop = '10px';
+    det.append(ta, el('p', 'lead', '첫 줄의 회차와 시각까지 포함해 이 글 전체로 지문을 만듭니다.'));
+    box.replaceChildren(head, f, det);
+  }
+  function renderLockScore() {
+    const host = $('lockScore');
+    if (!lock) { host.replaceChildren(); return; }
+    const card = el('div', 'card');
+    card.style.marginTop = '16px';
+    const N = lock.lines.length;
+    const counts = new Array(7).fill(0); const ranks = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    lock.lines.forEach((l) => { const s = score(l, current); counts[s.m] += 1; if (s.rank) ranks[s.rank] += 1; });
+    card.append(el('h3', null, current.round + '회 당첨번호로 채점'));
+    const notes = el('div', 'lockbox');
+    if (lock.target !== current.round) notes.append(el('p', 'note', '잠글 때 정한 회차는 ' + lock.target + '회입니다. 지금은 ' + current.round + '회 번호로 채점하고 있습니다.'));
+    const dt = drawTime(current);
+    if (dt && Date.parse(lock.at) > dt) notes.append(el('p', 'note warn', '이 번호는 ' + current.round + '회 추첨 뒤에 잠갔기 때문에 추첨 전 예측의 증거로 쓸 수 없습니다.'));
+    const tw = el('div', 'tablewrap');
+    const table = el('table');
+    const thead = el('thead'); const trh = el('tr');
+    ['맞힌 개수', '실제 줄 수', '무작위 기대'].forEach((t) => trh.append(el('th', null, t)));
+    thead.append(trh);
+    const tbody = el('tbody');
+    for (let k = 6; k >= 0; k--) {
+      const tr = el('tr');
+      tr.append(el('td', null, k + '개'), el('td', null, nf.format(counts[k])), el('td', null, (N * pk(k)).toFixed(k >= 4 ? 3 : 1)));
+      tbody.append(tr);
+    }
+    table.append(thead, tbody); tw.append(table);
+    const sum = el('p', 'lead');
+    sum.style.margin = '12px 0 0';
+    const won = [1, 2, 3, 4, 5].filter((r) => ranks[r]).map((r) => r + '등 ' + ranks[r] + '줄');
+    sum.textContent = (won.length ? '당첨: ' + won.join(', ') + '. ' : '당첨된 줄이 없습니다. ') + '무작위라면 ' + nf.format(N) + '줄 중 5등 이상은 평균 ' + (N * (rankP[1] + rankP[2] + rankP[3] + rankP[4] + rankP[5])).toFixed(1) + '줄 나옵니다.';
+    card.append(notes, tw, sum);
+    host.replaceChildren(card);
+  }
+
+  // ---------- 시작 ----------
+  $('lastRound').textContent = String(LATEST);
+  setRound(LATEST);
+  renderSpin();
+  renderLock();
+  renderLockScore();
+})();
+</script>
+</body>
+</html>
